@@ -15,7 +15,7 @@
       "root": ".",
       "framework": "go",
       "entrypoint": "main.go",
-      "buildCommand": "go build -o \"$VERCEL_OUTPUT_FILE\" ."
+      "buildCommand": "go build -buildvcs=false -o \"$VERCEL_OUTPUT_FILE\" ."
     }
   },
   "rewrites": [
