@@ -68,6 +68,18 @@ Preview). Jangan menaruh nilai rahasia di repositori.
 Daftar lengkap variabel ada di `.env.example`. Berkas `.env` **tidak**
 diunggah ke Vercel (lihat `.vercelignore`).
 
+### Cara otomatis
+
+Jika `vercel` CLI sudah login, skrip berikut mengisi variabel dari berkas
+`.env` di akar proyek ke project Vercel (environment Production dan
+Preview):
+
+```bash
+bash scripts/set-vercel-env.sh
+```
+
+Skrip hanya membaca nilai dari `.env`; tidak menampilkan nilainya.
+
 ### CORS bucket untuk unggahan langsung
 
 Frontend mengunggah berkas langsung ke object storage memakai presigned PUT.
