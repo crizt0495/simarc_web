@@ -1,0 +1,42 @@
+# Berkas yang tidak perlu diunggah ke Vercel.
+# Kredensial produksi diisi lewat Environment Variables di dashboard Vercel.
+.env
+.env.*
+!.env.example
+
+# Artefak build desktop / installer
+*.exe
+*.deb
+dist/
+build/
+SIMARC.exe
+SIMARC-Setup.exe
+server
+/simarc-server
+
+# Dependensi & hasil build frontend (dibangun ulang oleh Vercel)
+frontend/node_modules/
+frontend/dist/
+node_modules/
+
+# Toolchain & data lokal
+toolchain/
+mariadb-data/
+packaging/cache/
+storage/
+archive/
+tmp/
+
+# Berkas pengembangan / dokumentasi besar yang tidak dipakai runtime
+.git/
+.idea/
+.vscode/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

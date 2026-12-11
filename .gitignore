@@ -1,0 +1,17 @@
+# Binaries
+simarc-web
+dist/
+
+# Dependencies
+frontend/node_modules/
+
+# Environment
+.env
+.env.*
+
+# Build artifacts
+*.exe
+*.deb
+
+# Vercel local
+.vercel/

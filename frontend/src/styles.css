@@ -1,0 +1,23 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   SIMARC Desktop — styles SPA glue.
+   Semua design system (token, sidebar, topbar, kartu, tabel, modal, dsb.)
+   memakai css/enterprise.css + Bootstrap 5 yang dimuat oleh index.html —
+   sama persis dengan aplikasi web referensi.
+   Berkas ini hanya berisi: penyiapan kanvas SPA dan detail tak terlihat.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+html, body, #root { height: 100%; }
+
+body {
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+/* Wails root container mengalirkan penuh, sama seperti body di web. */
+#root { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
