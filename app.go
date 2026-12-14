@@ -82,14 +82,17 @@ func (a *App) startup(ctx context.Context) {
 	}
 	fmt.Fprintf(os.Stderr, "[simarc] Migrasi selesai\n")
 
-	// Selaraskan teks klasifikasi dengan relasi jenis_arsip_id. Dijalankan
-	// ringan tiap startup agar data lama yang pernah ditimpa heuristik
-	// "uraian mengandung SPM" kembali benar tanpa migrasi skema berat.
-	if err := database.SyncJenisArsipFromRelation(); err != nil {
-		log.Printf("[simarc] Gagal menyelaraskan klasifikasi arsip: %v", err)
-	} else {
+	// Selaraskan teks klasifikasi dengan relasi jenis_arsip_id. Perbaikan ini
+	// menyentuh seluruh baris arsip, jadi dijalankan di LATAR BELAKANG setelah
+	// jalur kritis startup. Pemanggilan query data pertama tidak lagi menunggu
+	// UPDATE besar selesai (dulu beberapa detik di TiDB Cloud).
+	go func() {
+		if err := database.SyncJenisArsipFromRelation(); err != nil {
+			log.Printf("[simarc] Gagal menyelaraskan klasifikasi arsip: %v", err)
+			return
+		}
 		log.Printf("[simarc] Klasifikasi SPJ/Non-SPJ terselaras dengan relasi")
-	}
+	}()
 
 	// Pastikan tabel hak akses memiliki bentuk kanonik (id UUID pada pivot,
 	// indeks unik pasangan role+izin, kolom audit) tanpa AutoMigrate penuh.
@@ -142,7 +145,7 @@ func (a *App) ReconnectDB() map[string]interface{} {
 		log.Printf("[simarc] Migrasi setelah sambung ulang gagal: %v", err)
 		return map[string]interface{}{"ok": false, "db_error": a.GetDBError()}
 	}
-	_ = database.SyncJenisArsipFromRelation()
+	go func() { _ = database.SyncJenisArsipFromRelation() }()
 	_ = database.EnsureAccessControlSchema()
 	database.SeedIfNeeded()
 	a.setDBErr("")
@@ -465,6 +468,13 @@ func (a *App) ListArsipDetail() []map[string]interface{} {
 	if cached, ok := a.getArsipCache(); ok {
 		return cached
 	}
+	// Hanya satu pemuatan yang berjalan; pemanggil lain menunggu lalu
+	// memakai hasil cache yang sama.
+	arsipLoadMu.Lock()
+	defer arsipLoadMu.Unlock()
+	if cached, ok := a.getArsipCache(); ok {
+		return cached
+	}
 	rows := a.queryArsipDetail()
 	a.setArsipCache(rows)
 	return rows
@@ -595,6 +605,11 @@ func derefStr(p *string) string {
 func (a *App) GetMasterOptions() map[string][]map[string]interface{} {
 	// Cache diperiksa LEBIH DAHULU supaya dropdown tetap terisi bila koneksi
 	// database sempat putus sesaat setelah data berhasil dimuat.
+	if cached, ok := a.getOptsCache(); ok {
+		return cached
+	}
+	optsLoadMu.Lock()
+	defer optsLoadMu.Unlock()
 	if cached, ok := a.getOptsCache(); ok {
 		return cached
 	}

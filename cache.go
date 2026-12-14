@@ -27,6 +27,13 @@ var masterCache = struct {
 	optsAt  time.Time
 }{}
 
+// Kunci pemuatan dipakai untuk menggabungkan permintaan yang datang
+// bersamaan. Saat aplikasi dibuka, warm-up startup dan halaman pertama bisa
+// meminta data yang sama tepat pada waktu yang sama. Tanpa kunci ini query
+// berat ke TiDB Cloud dijalankan dua kali dan justru memperlambat keduanya.
+var arsipLoadMu sync.Mutex
+var optsLoadMu sync.Mutex
+
 // getArsipCache mengembalikan salinan cache arsip bila masih segar.
 func (a *App) getArsipCache() ([]map[string]interface{}, bool) {
 	masterCache.mu.RLock()

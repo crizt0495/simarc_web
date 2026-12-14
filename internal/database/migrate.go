@@ -506,22 +506,26 @@ func ensureCommonIndexes() {
 // SyncJenisArsipFromRelation menyelaraskan kolom teks jenis_arsip dengan
 // relasi jenis_arsip_id (sumber kebenaran dari form/import). Heuristik lama
 // (uraian mengandung "SPM") hanya dipakai bila relasinya kosong.
-// Fungsi ini ringan dan idempoten, dipanggil setiap startup tanpa menunggu
-// migrasi skema penuh.
+//
+// Hanya baris yang NILAI-nya berbeda yang ditulis. Tanpa filter ini, setiap
+// startup menulis ulang seluruh tabel arsip di TiDB Cloud dan menahan
+// pemuatan data pertama selama beberapa detik.
 func SyncJenisArsipFromRelation() error {
 	if DB == nil {
 		return nil
 	}
+	const klasifikasi = `CASE
+		WHEN j.kode_jenis = 'SPJ' THEN 'SPJ'
+		WHEN j.kode_jenis IN ('NON_SPJ','Non SPJ') THEN 'Non SPJ'
+		WHEN a.uraian LIKE '%SPM%' THEN 'SPJ'
+		ELSE 'Non SPJ'
+	END`
 	return DB.Exec(`
 		UPDATE arsip a
 		LEFT JOIN jenis_arsip j ON j.id = a.jenis_arsip_id
-		SET a.jenis_arsip = CASE
-			WHEN j.kode_jenis = 'SPJ' THEN 'SPJ'
-			WHEN j.kode_jenis IN ('NON_SPJ','Non SPJ') THEN 'Non SPJ'
-			WHEN a.uraian LIKE '%SPM%' THEN 'SPJ'
-			ELSE 'Non SPJ'
-		END
-		WHERE a.deleted_at IS NULL`).Error
+		SET a.jenis_arsip = ` + klasifikasi + `
+		WHERE a.deleted_at IS NULL
+			AND (a.jenis_arsip IS NULL OR a.jenis_arsip <> ` + klasifikasi + `)`).Error
 }
 
 func fixSPJClassification() {

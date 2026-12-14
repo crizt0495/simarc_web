@@ -2,6 +2,7 @@ package database
 
 import (
 	"log"
+	"time"
 
 	"arsippro/internal/models"
 
@@ -53,24 +54,58 @@ func seedRoles() {
 		{Name: "Viewer", NamaRole: "Viewer", Keterangan: "Hanya bisa melihat"},
 		{Name: "User", NamaRole: "User", Keterangan: "Pengguna standar"},
 	}
-	created := 0
-	for _, def := range defs {
-		// Role aktif lebih diutamakan. Bila hanya ada baris yang dihapus,
-		// baris itulah yang dipulihkan agar tidak menimbulkan duplikat.
-		var existing models.Role
-		err := DB.Where("name = ?", def.Name).First(&existing).Error
-		if err == nil {
-			continue
+
+	// Satu query untuk seluruh role bawaan (termasuk yang pernah dihapus).
+	// Versi lama menembak SELECT dua kali per role pada setiap startup.
+	type roleRow struct {
+		ID        string     `gorm:"column:id"`
+		Name      string     `gorm:"column:name"`
+		DeletedAt *time.Time `gorm:"column:deleted_at"`
+	}
+	names := make([]string, len(defs))
+	for i, def := range defs {
+		names[i] = def.Name
+	}
+	var rows []roleRow
+	if err := DB.Unscoped().Raw(`SELECT id, name, deleted_at FROM roles WHERE name IN ?`, names).
+		Scan(&rows).Error; err != nil {
+		log.Printf("[SEED] Gagal membaca role: %v", err)
+		return
+	}
+	byName := make(map[string]roleRow, len(rows))
+	for _, r := range rows {
+		current, ok := byName[r.Name]
+		// Role aktif lebih diutamakan; baris terhapus hanya dipulihkan bila
+		// memang tidak ada role aktif dengan nama tersebut.
+		if !ok || (current.DeletedAt != nil && r.DeletedAt == nil) {
+			byName[r.Name] = r
 		}
-		var removed models.Role
-		if err := DB.Unscoped().Where("name = ?", def.Name).First(&removed).Error; err == nil {
-			DB.Model(&models.Role{}).Unscoped().Where("id = ?", removed.ID).
-				Update("deleted_at", nil)
+	}
+
+	var restore []string
+	var creates []models.Role
+	for _, def := range defs {
+		existing, ok := byName[def.Name]
+		if ok {
+			if existing.DeletedAt != nil {
+				restore = append(restore, existing.ID)
+			}
 			continue
 		}
 		def.ID = uuid.NewString()
-		if err := DB.Create(&def).Error; err != nil {
-			log.Printf("[SEED] Gagal membuat role %s: %v", def.Name, err)
+		creates = append(creates, def)
+	}
+
+	if len(restore) > 0 {
+		if err := DB.Model(&models.Role{}).Unscoped().
+			Where("id IN ?", restore).Update("deleted_at", nil).Error; err != nil {
+			log.Printf("[SEED] Gagal memulihkan role: %v", err)
+		}
+	}
+	created := 0
+	for i := range creates {
+		if err := DB.Create(&creates[i]).Error; err != nil {
+			log.Printf("[SEED] Gagal membuat role %s: %v", creates[i].Name, err)
 			continue
 		}
 		created++
@@ -81,44 +116,48 @@ func seedRoles() {
 }
 
 func seedAdmin() {
+	// Ensure admin user exists. Unscoped juga mengenali akun yang pernah
+	// dihapus agar tidak bentrok dengan unique index username.
+	var existing models.User
+	result := DB.Unscoped().Where("username = ?", "admin").First(&existing)
+	if result.Error == nil {
+		if existing.DeletedAt.Valid {
+			DB.Model(&models.User{}).Unscoped().Where("id = ?", existing.ID).
+				Update("deleted_at", nil)
+			log.Println("[SEED] Akun admin bawaan dipulihkan")
+		}
+		// Admin sudah ada — password tidak pernah ditimpa di sini.
+		return
+	}
+
+	// Hash bcrypt hanya dibuat saat akun benar-benar perlu dibuat; hashing
+	// ~100 ms di setiap startup sebelumnya ikut menunda tampilnya data.
 	hashed, err := bcrypt.GenerateFromPassword([]byte("admin"), bcrypt.DefaultCost)
 	if err != nil {
 		log.Printf("Failed to hash password: %v", err)
 		return
 	}
-	hashedStr := string(hashed)
 
-	// Ensure admin user exists. Unscoped juga mengenali akun yang pernah
-	// dihapus agar tidak bentrok dengan unique index username.
-	var existing models.User
-	result := DB.Unscoped().Where("username = ?", "admin").First(&existing)
-	if result.Error != nil {
-		// Find Admin role
-		var adminRole models.Role
-		if err := DB.Where("name = ?", "Admin").First(&adminRole).Error; err != nil {
-			log.Println("Admin role not found, skipping user seed")
-			return
-		}
-
-		user := models.User{
-			ID:       uuid.New().String(),
-			Username: "admin",
-			Name:     "Administrator",
-			Password: hashedStr,
-			RoleID:   adminRole.ID,
-			IsActive: true,
-		}
-		if err := DB.Create(&user).Error; err != nil {
-			log.Printf("[SEED] Gagal membuat akun admin bawaan: %v", err)
-			return
-		}
-		log.Println("[SEED] Akun admin bawaan dibuat")
-	} else if existing.DeletedAt.Valid {
-		DB.Model(&models.User{}).Unscoped().Where("id = ?", existing.ID).
-			Update("deleted_at", nil)
-		log.Println("[SEED] Akun admin bawaan dipulihkan")
+	// Find Admin role
+	var adminRole models.Role
+	if err := DB.Where("name = ?", "Admin").First(&adminRole).Error; err != nil {
+		log.Println("Admin role not found, skipping user seed")
+		return
 	}
-	// Admin sudah ada — password tidak pernah ditimpa di sini.
+
+	user := models.User{
+		ID:       uuid.New().String(),
+		Username: "admin",
+		Name:     "Administrator",
+		Password: string(hashed),
+		RoleID:   adminRole.ID,
+		IsActive: true,
+	}
+	if err := DB.Create(&user).Error; err != nil {
+		log.Printf("[SEED] Gagal membuat akun admin bawaan: %v", err)
+		return
+	}
+	log.Println("[SEED] Akun admin bawaan dibuat")
 }
 
 func seedLokasiRakA() {
