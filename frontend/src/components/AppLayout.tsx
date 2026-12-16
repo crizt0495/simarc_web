@@ -7,6 +7,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AppSidebar, NAV_ITEMS, type PageKey } from './AppSidebar';
 import { AppTopbar, type SessionUser } from './AppTopbar';
+import { MobileBottomNav } from './MobileBottomNav';
 import { SimarcModal, SmModal } from '../lib/modal';
 import { logout } from '../lib/bindings';
 import { type AccessContext } from '../lib/permissions';
@@ -190,6 +191,8 @@ export const AppLayout: React.FC<{
         </nav>
         {children}
       </main>
+
+      <MobileBottomNav page={page} access={access} onNavigate={navigate} onLogout={requestLogout} />
 
       {/* ── Modal Pintasan Keyboard — SIMARC V4 ── */}
       <SmModal id="kbdModal" size="sm">

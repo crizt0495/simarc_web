@@ -41,7 +41,7 @@ export const AppTopbar: React.FC<{
   return (
     <header className="top-navbar">
       <div className="navbar-left">
-        <button className="nav-icon-btn d-md-none" id="sidebarToggle" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebarNav">
+        <button className="nav-icon-btn d-none" id="sidebarToggle" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebarNav">
           <i className="bi bi-list"></i>
         </button>
         <a href="/dashboard" className="navbar-brand-mobile" aria-label="SIMARC Beranda">

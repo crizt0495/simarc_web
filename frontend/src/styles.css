@@ -40,3 +40,46 @@ body {
   .search-hero, .advanced-header, .dashboard-welcome-card, .pindah-hero,
   .kode-hero { padding: 1rem; }
 }
+
+/* ── Mobile ala aplikasi Android (bottom navigation + app bar) ──────────── */
+@media (max-width: 991.98px) {
+  /* Topbar terasa seperti app bar */
+  .top-navbar {
+    padding: 0 0.9rem;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.06);
+  }
+  .navbar-brand-mobile span { font-size: 1.02rem; letter-spacing: -0.01em; }
+
+  /* Bottom navigation lebih lega seperti Material */
+  .mobile-bottom-nav {
+    min-height: calc(64px + env(safe-area-inset-bottom));
+    padding-top: 4px;
+  }
+  .mobile-bottom-nav-item {
+    gap: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    min-height: 60px;
+  }
+  .mobile-bottom-nav-item i { font-size: 1.3rem; }
+  .mobile-bottom-nav-item.active::before {
+    width: 42px;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+  }
+
+  /* Konten nyaman dibaca di layar kecil */
+  .main-content {
+    padding: calc(var(--topbar-h) + 0.85rem) 0.85rem calc(5.75rem + env(safe-area-inset-bottom));
+  }
+  .page-header { margin-bottom: 1rem; gap: 0.75rem; }
+}
+
+@media (max-width: 575.98px) {
+  .mobile-bottom-nav-item span {
+    max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
