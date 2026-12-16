@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { listJadwalRetensi, saveJadwalRetensi, deleteJadwalRetensi, prosesJadwalRetensi, getMasterOptions } from '../lib/bindings';
 import { useToast } from '../lib/toast';
 import { FormModal } from '../components/FormModal';
+import Pagination from '../components/Pagination';
 
 const nf = new Intl.NumberFormat('id-ID');
 const toOpts = (arr: any[] | undefined) => (arr ?? []).map((o: any) => ({ value: String(o.id), label: String(o.name ?? o.id) }));
@@ -34,6 +35,12 @@ export const JadwalRetensiPage: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [target, setTarget] = useState<any | null>(null);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const perPage = 10;
+  const totalPages = Math.max(1, Math.ceil(rows.length / perPage));
+  const curPage = Math.min(page, totalPages);
+  const pageRows = rows.slice((curPage - 1) * perPage, curPage * perPage);
+  const startIdx = (curPage - 1) * perPage;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -126,9 +133,9 @@ export const JadwalRetensiPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((j, idx) => (
+                  {pageRows.map((j, idx) => (
                     <tr key={j.id}>
-                      <td className="text-center text-muted fw-700 small">{idx + 1}</td>
+                      <td className="text-center text-muted fw-700 small">{startIdx + idx + 1}</td>
                       <td>
                         <div className="fw-700" style={{ fontSize: '0.85rem' }}>{j.nama}</div>
                         <div className="text-muted" style={{ fontSize: '0.7rem' }}>{j.deskripsi || j.kodeKlasifikasi || '—'}</div>
@@ -150,6 +157,14 @@ export const JadwalRetensiPage: React.FC = () => {
             </div>
           )}
         </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={rows.length}
+          perPage={perPage}
+          label="jadwal retensi"
+          onChange={setPage}
+        />
       </div>
 
       <FormModal

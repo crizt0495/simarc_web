@@ -52,6 +52,7 @@ export const PemusnahanPage: React.FC = () => {
   const [arsips, setArsips] = useState<any[]>([]);
   const [candQ, setCandQ] = useState('');
   const [candPage, setCandPage] = useState(1);
+  const [selPage, setSelPage] = useState(1);
 
   const [detail, setDetail] = useState<any | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -111,6 +112,9 @@ export const PemusnahanPage: React.FC = () => {
   const candTotalPages = Math.max(1, Math.ceil(candFiltered.length / perPage));
   const candCurPage = Math.min(candPage, candTotalPages);
   const candRows = candFiltered.slice((candCurPage - 1) * perPage, candCurPage * perPage);
+  const selTotalPages = Math.max(1, Math.ceil(candFiltered.length / perPage));
+  const selCurPage = Math.min(selPage, selTotalPages);
+  const selPageRows = candFiltered.slice((selCurPage - 1) * perPage, selCurPage * perPage);
 
   /* ── ANTREAN PEMUSNAHAN ── */
   const filtered = useMemo(() => {
@@ -155,6 +159,7 @@ export const PemusnahanPage: React.FC = () => {
 
   const openCreate = (keepSelection = false) => {
     if (!keepSelection) setSel(new Set());
+    setSelPage(1);
     setCreateOpen(true);
   };
 
@@ -246,7 +251,7 @@ export const PemusnahanPage: React.FC = () => {
                 className="form-control form-control-sm"
                 placeholder="Cari nomor / nama / kode klasifikasi / unit…"
                 value={candQ}
-                onChange={(e) => { setCandQ(e.target.value); setCandPage(1); }}
+                onChange={(e) => { setCandQ(e.target.value); setCandPage(1); setSelPage(1); }}
               />
             </div>
             <div className="d-flex align-items-center gap-2 flex-wrap">
@@ -458,7 +463,7 @@ export const PemusnahanPage: React.FC = () => {
               </div>
               <div className="col-12">
                 <label className="form-label">Cari Arsip</label>
-                <input type="search" className="form-control form-control-sm" value={candQ} onChange={(e) => setCandQ(e.target.value)} placeholder="Nomor / nama / kode klasifikasi / unit…" />
+                <input type="search" className="form-control form-control-sm" value={candQ} onChange={(e) => { setCandQ(e.target.value); setSelPage(1); }} placeholder="Nomor / nama / kode klasifikasi / unit…" />
               </div>
             </div>
             <div className="d-flex justify-content-between align-items-center mb-1">
@@ -471,7 +476,7 @@ export const PemusnahanPage: React.FC = () => {
               <table className="table table-sm table-hover mb-0">
                 <thead><tr><th style={{ width: 40 }}></th><th>Nomor</th><th>Nama</th><th>Kode Klasifikasi</th><th>Status</th></tr></thead>
                 <tbody>
-                  {candFiltered.slice(0, 300).map((a) => (
+                  {selPageRows.map((a) => (
                     <tr key={a.id}>
                       <td><input type="checkbox" className="form-check-input" checked={sel.has(String(a.id))} onChange={() => toggleSel(String(a.id))} /></td>
                       <td><span className="small font-monospace fw-700">{a.nomor || '—'}</span></td>
@@ -483,10 +488,16 @@ export const PemusnahanPage: React.FC = () => {
                   {candFiltered.length === 0 && <tr><td colSpan={5} className="text-center text-muted py-4">Tidak ada arsip kategori musnah yang belum diajukan.</td></tr>}
                 </tbody>
               </table>
-              {candFiltered.length > 300 && (
-                <div className="text-center text-muted py-2" style={{ fontSize: '0.72rem' }}>Menampilkan 300 dari {nf.format(candFiltered.length)} — gunakan pencarian untuk mempersempit.</div>
-              )}
             </div>
+            <Pagination
+              page={selPage}
+              totalPages={selTotalPages}
+              totalItems={candFiltered.length}
+              perPage={perPage}
+              label="arsip"
+              onChange={setSelPage}
+              variant="plain"
+            />
           </div>
           <div className="sm-footer">
             <button type="button" className="sm-btn sm-btn-cancel" onClick={() => setCreateOpen(false)}><i className="bi bi-x-lg me-1" />Batal</button>

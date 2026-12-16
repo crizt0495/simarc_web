@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { PageKey } from '../components/AppSidebar';
 import { getDashboardExtras, getDashboardStats, type Status } from '../lib/bindings';
 import { SimarcModal, SmModal } from '../lib/modal';
+import Pagination from '../components/Pagination';
 import './dashboard.css';
 
 type StatCardData = {
@@ -48,21 +49,44 @@ const StatCard: React.FC<{ card: StatCardData }> = ({ card }) => (
   </div>
 );
 
-const BoxList: React.FC<{ items: string[] }> = ({ items }) =>
-  items.length ? (
-    <div className="sm-box-list">
-      {items.map((b) => (
-        <div key={b} className="sm-box-item">
-          <i className="bi bi-box text-muted small"></i>
-          <span>{b}</span>
-        </div>
-      ))}
-    </div>
-  ) : (
-    <p className="text-muted text-center py-3 mb-0">
-      <i className="bi bi-inbox me-2"></i>Tidak ada box
-    </p>
+const BoxList: React.FC<{ items: string[] }> = ({ items }) => {
+  const [page, setPage] = useState(1);
+  const perPage = 10;
+  const totalPages = Math.max(1, Math.ceil(items.length / perPage));
+  const curPage = Math.min(page, totalPages);
+  const pageRows = items.slice((curPage - 1) * perPage, curPage * perPage);
+
+  if (!items.length) {
+    return (
+      <p className="text-muted text-center py-3 mb-0">
+        <i className="bi bi-inbox me-2"></i>Tidak ada box
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <div className="sm-box-list">
+        {pageRows.map((b) => (
+          <div key={b} className="sm-box-item">
+            <i className="bi bi-box text-muted small"></i>
+            <span>{b}</span>
+          </div>
+        ))}
+      </div>
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={items.length}
+        perPage={perPage}
+        label="box"
+        onChange={setPage}
+        resetKey={items.length}
+        variant="plain"
+      />
+    </>
   );
+};
 
 export const Dashboard: React.FC<{
   status: Status | null;

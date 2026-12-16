@@ -41,6 +41,7 @@ export const PemberkasanPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [assignTarget, setAssignTarget] = useState<any | null>(null);
   const [assignSearch, setAssignSearch] = useState('');
+  const [assignPage, setAssignPage] = useState(1);
   const [assignSel, setAssignSel] = useState<Set<string>>(new Set());
   const [assignBusy, setAssignBusy] = useState(false);
 
@@ -96,6 +97,7 @@ export const PemberkasanPage: React.FC = () => {
   const openAssign = (row: any) => {
     setAssignTarget(row);
     setAssignSearch('');
+    setAssignPage(1);
     setAssignSel(new Set(arsips.filter((a) => a.pemberkasanId === row.id).map((a) => a.id)));
   };
 
@@ -120,6 +122,9 @@ export const PemberkasanPage: React.FC = () => {
     const q = assignSearch.trim().toLowerCase();
     return arsips.filter((a) => !q || [a.nomor, a.nama, a.unit, a.kategori].some((f) => String(f ?? '').toLowerCase().includes(q)));
   }, [arsips, assignSearch]);
+  const assignTotalPages = Math.max(1, Math.ceil(assignRows.length / perPage));
+  const assignCurPage = Math.min(assignPage, assignTotalPages);
+  const assignPageRows = assignRows.slice((assignCurPage - 1) * perPage, assignCurPage * perPage);
 
   return (
     <>
@@ -239,12 +244,12 @@ export const PemberkasanPage: React.FC = () => {
               <button type="button" className="sm-btn-close" onClick={() => setAssignTarget(null)}><i className="bi bi-x" /></button>
             </div>
             <div className="sm-body">
-              <input type="search" className="form-control form-control-sm mb-3" placeholder="Cari arsip…" value={assignSearch} onChange={(e) => setAssignSearch(e.target.value)} />
+              <input type="search" className="form-control form-control-sm mb-3" placeholder="Cari arsip…" value={assignSearch} onChange={(e) => { setAssignSearch(e.target.value); setAssignPage(1); }} />
               <div style={{ maxHeight: '46vh', overflowY: 'auto' }}>
                 <table className="table table-sm table-hover mb-0">
                   <thead><tr><th style={{ width: 40 }}></th><th>Nomor</th><th>Nama</th><th>Unit</th></tr></thead>
                   <tbody>
-                    {assignRows.map((a) => (
+                    {assignPageRows.map((a) => (
                       <tr key={a.id}>
                         <td><input type="checkbox" className="form-check-input" checked={assignSel.has(a.id)} onChange={() => setAssignSel((s) => { const n = new Set(s); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); return n; })} /></td>
                         <td><span className="font-monospace small fw-700">{a.nomor || '—'}</span></td>
@@ -256,6 +261,15 @@ export const PemberkasanPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              <Pagination
+                page={assignPage}
+                totalPages={assignTotalPages}
+                totalItems={assignRows.length}
+                perPage={perPage}
+                label="arsip"
+                onChange={setAssignPage}
+                variant="plain"
+              />
             </div>
             <div className="sm-footer">
               <button type="button" className="sm-btn sm-btn-cancel" onClick={() => setAssignTarget(null)}><i className="bi bi-x-lg me-1" />Batal</button>
