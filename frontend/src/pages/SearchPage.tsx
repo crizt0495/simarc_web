@@ -11,6 +11,17 @@ export const SearchPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
 
+  // Terima kata kunci dari bilah pencarian mobile (AppTopbar).
+  useEffect(() => {
+    try {
+      const seed = sessionStorage.getItem('simarc.search.q');
+      if (seed) {
+        setQ(seed);
+        sessionStorage.removeItem('simarc.search.q');
+      }
+    } catch { /* noop */ }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
@@ -48,9 +59,9 @@ export const SearchPage: React.FC = () => {
       </div>
 
       <div className="card fade-up-d2">
-        <div className="card-header d-flex justify-content-between align-items-center" style={{ padding: '0.85rem 1.25rem' }}>
+        <div className="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap" style={{ padding: '0.85rem 1.25rem' }}>
           <h5 className="fw-800 mb-0" style={{ fontSize: '0.9rem' }}><i className="bi bi-search text-primary me-2"></i>Hasil Pencarian</h5>
-          <input type="search" className="form-control form-control-sm" style={{ width: 'auto', minWidth: '240px', fontSize: '0.8rem' }} placeholder="Cari arsip…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" className="form-control form-control-sm" style={{ width: 'auto', minWidth: 0, maxWidth: '100%', flex: '1 1 220px', fontSize: '0.8rem' }} placeholder="Cari arsip…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="card-body" style={{ padding: '1.25rem' }}>
           {loading ? (

@@ -79,6 +79,21 @@ export const AppLayout: React.FC<{
   void firstInput;
   const ident = NAV_ITEMS.find((n) => n.key === page)?.ident ?? page;
 
+  // Navigasi dari sidebar/topbar: pada mobile sidebar harus tertutup agar
+  // konten halaman langsung terlihat.
+  const navigate = (p: PageKey) => {
+    onNavigate(p);
+    const sidebar = document.querySelector<HTMLElement>('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    if (sidebar?.classList.contains('active')) {
+      sidebar.classList.remove('active');
+      overlay?.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+    // Tutup bilah pencarian mobile bila terbuka.
+    document.getElementById('mobileSearchBar')?.classList.add('d-none');
+  };
+
   /* ── Pintasan keyboard — persis layouts/app.html (/ · D · Ctrl+B) ── */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -139,23 +154,34 @@ export const AppLayout: React.FC<{
 
   return (
     <React.Fragment>
-      <AppSidebar page={page} access={access} onNavigate={onNavigate} onLogout={requestLogout} />
+      <AppSidebar page={page} access={access} onNavigate={navigate} onLogout={requestLogout} />
       <div className="sidebar-overlay" id="sidebarOverlay"></div>
 
       {/* Mobile Search Bar — sama seperti layout referensi */}
-      <div className="mobile-search-bar" id="mobileSearchBar" ref={firstInput}>
-        <form action="/search" method="GET" style={{ display: 'contents', flex: 1 }} onSubmit={(e) => e.preventDefault()}>
+      <div className="mobile-search-bar d-none" id="mobileSearchBar" ref={firstInput}>
+        <form
+          style={{ display: 'contents', flex: 1 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = (e.currentTarget.querySelector('input[name="q"]') as HTMLInputElement | null)?.value.trim();
+            if (q) {
+              try { sessionStorage.setItem('simarc.search.q', q); } catch { /* noop */ }
+              navigate('search');
+            }
+            document.getElementById('mobileSearchBar')?.classList.add('d-none');
+          }}
+        >
           <div className="mobile-search-inner">
             <i className="bi bi-search"></i>
             <input type="search" name="q" placeholder="Cari arsip, nomor, atau kode..." aria-label="Pencarian" autoComplete="off" />
             <button type="button" className="mobile-search-clear" style={{ display: 'none' }}><i className="bi bi-x-lg"></i></button>
           </div>
-          <button type="submit" className="btn btn-primary btn-sm mobile-search-submit"><i className="bi bi-search"></i></button>
+          <button type="submit" className="btn btn-primary btn-sm mobile-search-submit" aria-label="Cari"><i className="bi bi-search"></i></button>
           <button type="button" className="btn btn-light btn-sm mobile-search-close" onClick={() => document.getElementById('mobileSearchBar')?.classList.add('d-none')} aria-label="Tutup pencarian"><i className="bi bi-x-lg"></i></button>
         </form>
       </div>
 
-      <AppTopbar user={user} access={access} onNavigate={onNavigate} />
+      <AppTopbar user={user} access={access} onNavigate={navigate} />
 
       {/* Main Content */}
       <main className="main-content">

@@ -65,6 +65,24 @@ export const AppTopbar: React.FC<{
           <i className="bi bi-keyboard"></i>
         </button>
 
+        {/* Tombol pencarian untuk mobile/tablet (kolom pencarian besar disembunyikan di < lg) */}
+        <button
+          className="nav-icon-btn d-lg-none"
+          id="mobileSearchBtn"
+          title="Cari arsip"
+          aria-label="Buka pencarian"
+          onClick={() => {
+            const bar = document.getElementById('mobileSearchBar');
+            if (!bar) return;
+            const hidden = bar.classList.toggle('d-none');
+            if (!hidden) {
+              bar.querySelector<HTMLInputElement>('input[name="q"]')?.focus();
+            }
+          }}
+        >
+          <i className="bi bi-search"></i>
+        </button>
+
         <div className="dropdown">
           <div className="nav-user" data-bs-toggle="dropdown" role="button" tabIndex={0} aria-haspopup="menu" aria-expanded="false" aria-label="Menu pengguna">
             <div className="nav-avatar">{(user?.name || 'P').slice(0, 1)}</div>

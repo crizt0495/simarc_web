@@ -21,3 +21,22 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Penyesuaian mobile SPA ─────────────────────────────────────────────── */
+@media (max-width: 767.98px) {
+  .public-page-heading { padding: 0.75rem 1rem 0; }
+  .public-page-heading .h3 { font-size: 1.15rem; }
+  .public-brand-header { padding: 0.75rem 1rem; gap: 0.6rem !important; }
+  .public-brand-header .brand-lockup { max-width: 100%; overflow: hidden; }
+  .page-actions { width: 100%; }
+  .page-actions .btn { flex: 1 1 auto; }
+}
+@media (max-width: 575.98px) {
+  .card-body { padding: 0.85rem; }
+  .arsip-hero, .pinjam-hero, .lokasi-hero, .jenis-hero, .unit-hero,
+  .berkas-hero, .retensi-hero, .mon-hero, .pemusnahan-hero,
+  .users-hero, .role-hero, .show-hero, .edit-hero, .create-header,
+  .import-header, .dok-header, .gov-header, .ba-hero, .explorer-hero,
+  .search-hero, .advanced-header, .dashboard-welcome-card, .pindah-hero,
+  .kode-hero { padding: 1rem; }
+}
