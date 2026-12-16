@@ -116,9 +116,11 @@ export const PermissionsPage: React.FC = () => {
             <div className="hero-sub">Kelola izin menu dan aksi yang dapat diberikan kepada role petugas.</div>
           </div>
           <div className="d-flex gap-2">
-            <button type="button" className="btn btn-light btn-sm rounded-pill fw-800 px-3" style={{ fontSize: '0.75rem' }} onClick={() => void sync()}>
-              <i className="bi bi-arrow-repeat me-1"></i>Sinkronkan Izin
-            </button>
+            {canManage && (
+              <button type="button" className="btn btn-light btn-sm rounded-pill fw-800 px-3" style={{ fontSize: '0.75rem' }} onClick={() => void sync()}>
+                <i className="bi bi-arrow-repeat me-1"></i>Sinkronkan Izin
+              </button>
+            )}
             {canManage && (
               <button type="button" className="btn btn-light btn-sm rounded-pill fw-800 px-3" style={{ fontSize: '0.75rem' }} onClick={() => { setTarget(null); setFormOpen(true); }}>
                 <i className="bi bi-plus-lg"></i>
