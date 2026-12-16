@@ -108,6 +108,8 @@ func (a *App) startup(ctx context.Context) {
 	// navigasi pertama langsung memakai data yang sudah siap.
 	go a.ListArsipDetail()
 	go a.GetMasterOptions()
+	go a.GetDashboardStats()
+	go a.GetDashboardExtras()
 }
 
 // shutdown closes the database connection.
@@ -152,6 +154,8 @@ func (a *App) ReconnectDB() map[string]interface{} {
 	a.invalidateMasterCache()
 	go a.ListArsipDetail()
 	go a.GetMasterOptions()
+	go a.GetDashboardStats()
+	go a.GetDashboardExtras()
 	log.Printf("[simarc] Database tersambung ulang (host=%s db=%s)", config.App.DBHost, config.App.DBName)
 	return map[string]interface{}{"ok": true, "db_error": ""}
 }
@@ -273,6 +277,14 @@ func (a *App) GetDashboardStats() map[string]interface{} {
 	if database.DB == nil {
 		return map[string]interface{}{"error": "database not connected"}
 	}
+	if cached, ok := a.getDashStatsCache(); ok {
+		return cached
+	}
+	dashStatsMu.Lock()
+	defer dashStatsMu.Unlock()
+	if cached, ok := a.getDashStatsCache(); ok {
+		return cached
+	}
 	db := database.DB
 
 	var stats struct {
@@ -288,8 +300,12 @@ func (a *App) GetDashboardStats() map[string]interface{} {
 		NonSpj         int64 `gorm:"column:non_spj"`
 		Unclassified   int64 `gorm:"column:unclassified"`
 	}
-
-	db.Raw(`
+	var pemberkasanCount int64
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		db.Raw(`
 		SELECT
 			COUNT(*) as total,
 			COALESCE(SUM(a.jumlah), 0) as total_items,
@@ -306,11 +322,14 @@ func (a *App) GetDashboardStats() map[string]interface{} {
 		LEFT JOIN jenis_arsip j ON j.id = a.jenis_arsip_id
 		WHERE a.deleted_at IS NULL
 	`).Scan(&stats)
+	}()
+	go func() {
+		defer wg.Done()
+		db.Model(&models.Pemberkasan{}).Count(&pemberkasanCount)
+	}()
+	wg.Wait()
 
-	var pemberkasanCount int64
-	db.Model(&models.Pemberkasan{}).Count(&pemberkasanCount)
-
-	return map[string]interface{}{
+	out := map[string]interface{}{
 		"total":           stats.Total,
 		"total_items":     stats.TotalItems,
 		"aktif":           stats.Aktif,
@@ -324,6 +343,8 @@ func (a *App) GetDashboardStats() map[string]interface{} {
 		"unclassified":    stats.Unclassified,
 		"pemberkasan":     pemberkasanCount,
 	}
+	a.setDashStatsCache(out)
+	return out
 }
 
 // GetProfile mengembalikan identitas sesi yang benar-benar login. Mode publik
@@ -1326,11 +1347,75 @@ func (a *App) GetDashboardExtras() map[string]interface{} {
 		out["error"] = "database not connected"
 		return out
 	}
+	if cached, ok := a.getDashExtraCache(); ok {
+		return cached
+	}
+	dashExtraMu.Lock()
+	defer dashExtraMu.Unlock()
+	if cached, ok := a.getDashExtraCache(); ok {
+		return cached
+	}
 	db := database.DB
 
-	// ── Recent activities ──
-	var logs []models.ActivityLog
-	db.Preload("User").Order("created_at desc").Limit(10).Find(&logs)
+	var (
+		logs   []models.ActivityLog
+		totals struct {
+			Total    int64
+			WithFile int64
+		}
+		boxes []struct {
+			Nama  string
+			Total int64
+			Spj   int64
+			Non   int64
+			Dig   int64
+		}
+		rows []struct {
+			Month string
+			Cnt   int64
+		}
+	)
+	var wg sync.WaitGroup
+	wg.Add(4)
+	go func() {
+		defer wg.Done()
+		// ── Recent activities ──
+		db.Preload("User").Order("created_at desc").Limit(10).Find(&logs)
+	}()
+	go func() {
+		defer wg.Done()
+		// ── Digital file stats ──
+		db.Raw(`SELECT COUNT(*) as total,
+			SUM(CASE WHEN file_path IS NOT NULL AND TRIM(file_path) != '' THEN 1 ELSE 0 END) as with_file
+		FROM arsip WHERE deleted_at IS NULL`).Scan(&totals)
+	}()
+	go func() {
+		defer wg.Done()
+		// ── Box stats (record center inventory) ──
+		// Box = lokasi_arsips yang namanya mengandung "Box". Kategori dihitung
+		// dari arsip di dalamnya memakai RELASI jenis_arsip_id (bukan teks
+		// jenis_arsip yang bisa tertinggal dari migrasi lama).
+		db.Raw(`
+		SELECT l.nama_lokasi AS nama,
+			COUNT(a.id) total,
+			COALESCE(SUM(CASE WHEN j.kode_jenis = 'SPJ' THEN 1 ELSE 0 END), 0) spj,
+			COALESCE(SUM(CASE WHEN j.kode_jenis IN ('NON_SPJ','Non SPJ') THEN 1 ELSE 0 END), 0) non,
+			COALESCE(SUM(CASE WHEN a.file_path IS NOT NULL AND TRIM(a.file_path) != '' THEN 1 ELSE 0 END), 0) dig
+		FROM lokasi_arsips l
+		LEFT JOIN arsip a ON a.lokasi_arsip_id = l.id AND a.deleted_at IS NULL
+		LEFT JOIN jenis_arsip j ON j.id = a.jenis_arsip_id
+		WHERE l.deleted_at IS NULL
+		GROUP BY l.id, l.nama_lokasi`).Scan(&boxes)
+	}()
+	go func() {
+		defer wg.Done()
+		// ── Forecast: 6-month linear regression on monthly archive growth ──
+		db.Raw(`SELECT DATE_FORMAT(created_at, '%Y-%m') as month, COUNT(*) as cnt
+		FROM arsip WHERE deleted_at IS NULL
+		GROUP BY month ORDER BY month asc`).Scan(&rows)
+	}()
+	wg.Wait()
+
 	act := make([]map[string]interface{}, len(logs))
 	for i, lg := range logs {
 		name := "Sistem"
@@ -1346,14 +1431,6 @@ func (a *App) GetDashboardExtras() map[string]interface{} {
 	}
 	out["recentActivities"] = act
 
-	// ── Digital file stats ──
-	var totals struct {
-		Total    int64
-		WithFile int64
-	}
-	db.Raw(`SELECT COUNT(*) as total,
-			SUM(CASE WHEN file_path IS NOT NULL AND TRIM(file_path) != '' THEN 1 ELSE 0 END) as with_file
-		FROM arsip WHERE deleted_at IS NULL`).Scan(&totals)
 	pct := float64(0)
 	if totals.Total > 0 {
 		pct = float64(totals.WithFile) / float64(totals.Total) * 100
@@ -1363,30 +1440,6 @@ func (a *App) GetDashboardExtras() map[string]interface{} {
 		"without": totals.Total - totals.WithFile,
 		"percent": pct,
 	}
-
-	// ── Box stats (record center inventory) ──
-	// Box = lokasi_arsips yang namanya mengandung "Box". Kategori dihitung
-	// dari arsip di dalamnya memakai RELASI jenis_arsip_id (bukan teks
-	// jenis_arsip yang bisa tertinggal dari migrasi lama).
-	type rcBox struct {
-		Nama  string
-		Total int64
-		Spj   int64
-		Non   int64
-		Dig   int64
-	}
-	var boxes []rcBox
-	db.Raw(`
-		SELECT l.nama_lokasi AS nama,
-			COUNT(a.id) total,
-			COALESCE(SUM(CASE WHEN j.kode_jenis = 'SPJ' THEN 1 ELSE 0 END), 0) spj,
-			COALESCE(SUM(CASE WHEN j.kode_jenis IN ('NON_SPJ','Non SPJ') THEN 1 ELSE 0 END), 0) non,
-			COALESCE(SUM(CASE WHEN a.file_path IS NOT NULL AND TRIM(a.file_path) != '' THEN 1 ELSE 0 END), 0) dig
-		FROM lokasi_arsips l
-		LEFT JOIN arsip a ON a.lokasi_arsip_id = l.id AND a.deleted_at IS NULL
-		LEFT JOIN jenis_arsip j ON j.id = a.jenis_arsip_id
-		WHERE l.deleted_at IS NULL
-		GROUP BY l.id, l.nama_lokasi`).Scan(&boxes)
 
 	listAll := []string{}
 	listMurniSpj := []string{}
@@ -1426,16 +1479,6 @@ func (a *App) GetDashboardExtras() map[string]interface{} {
 		"listMurniNonSpj":  listMurniNonSpj,
 		"listCampuran":     listCampuran,
 	}
-
-	// ── Forecast: 6-month linear regression on monthly archive growth ──
-	type mrow struct {
-		Month string
-		Cnt   int64
-	}
-	var rows []mrow
-	db.Raw(`SELECT DATE_FORMAT(created_at, '%Y-%m') as month, COUNT(*) as cnt
-		FROM arsip WHERE deleted_at IS NULL
-		GROUP BY month ORDER BY month asc`).Scan(&rows)
 	counts := map[string]int64{}
 	for _, r := range rows {
 		counts[r.Month] = r.Cnt
@@ -1483,5 +1526,6 @@ func (a *App) GetDashboardExtras() map[string]interface{} {
 	out["forecast"] = forecast
 	out["observed"] = observed
 
+	a.setDashExtraCache(out)
 	return out
 }

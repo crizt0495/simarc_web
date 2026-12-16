@@ -107,6 +107,14 @@ func (a *App) CanDo(name string) bool {
 
 // GetMyPermissions mengembalikan kumpulan izin efektif sesi saat ini.
 func (a *App) GetMyPermissions() map[string]interface{} {
+	// Cache per-user: endpoint ini dipanggil saat bootstrap dan berguna
+	// untuk menghindari query hak akses berulang (terutama versi web yang
+	// membuat App baru per request).
+	if a.currentUserID != "" {
+		if cached, ok := a.getPermCache(a.currentUserID); ok {
+			return cached
+		}
+	}
 	ctx := a.currentAccess()
 	names := make([]string, 0, len(ctx.Permissions))
 	for name := range ctx.Permissions {
@@ -118,12 +126,16 @@ func (a *App) GetMyPermissions() map[string]interface{} {
 		menus = append(menus, menu)
 	}
 	sort.Strings(menus)
-	return map[string]interface{}{
+	out := map[string]interface{}{
 		"isAdmin":     ctx.IsAdmin,
 		"all":         ctx.All,
 		"permissions": names,
 		"menus":       menus,
 	}
+	if a.currentUserID != "" {
+		a.setPermCache(a.currentUserID, out)
+	}
+	return out
 }
 
 // syncSessionUser menyegarkan profil sesi bila data pengguna sendiri diubah.
