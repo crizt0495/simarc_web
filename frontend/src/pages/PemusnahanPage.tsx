@@ -12,6 +12,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { listPemusnahan, listArsipDetail, createPemusnahan, updatePemusnahanStatus } from '../lib/bindings';
 import { useToast } from '../lib/toast';
 import { ArsipDetailModal } from '../components/ArsipDetailModal';
+import Pagination from '../components/Pagination';
 
 const nf = new Intl.NumberFormat('id-ID');
 const statusLabel = (s: string) => (s ? s.replace(/_/g, ' ') : '—');
@@ -335,25 +336,15 @@ export const PemusnahanPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
-                <small className="text-muted fw-600">
-                  Menampilkan <strong>{candFiltered.length === 0 ? 0 : (candCurPage - 1) * perPage + 1}</strong>–<strong>{Math.min(candCurPage * perPage, candFiltered.length)}</strong> dari <strong>{nf.format(candFiltered.length)}</strong> arsip
-                </small>
-                {candTotalPages > 1 && (
-                  <nav><ul className="pagination pagination-sm mb-0">
-                    <li className={`page-item${candCurPage <= 1 ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setCandPage(Math.max(1, candCurPage - 1)); }} title="Sebelum"><i className="bi bi-chevron-left"></i></a></li>
-                    {Array.from({ length: candTotalPages }, (_, i) => i + 1)
-                      .filter((pn) => pn === 1 || pn === candTotalPages || Math.abs(pn - candCurPage) <= 1)
-                      .map((pn, i, arr) => (
-                        <React.Fragment key={pn}>
-                          {i > 0 && pn - arr[i - 1] > 1 && <li className="page-item disabled"><span className="page-link">…</span></li>}
-                          <li className={`page-item${pn === candCurPage ? ' active' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setCandPage(pn); }}>{pn}</a></li>
-                        </React.Fragment>
-                      ))}
-                    <li className={`page-item${candCurPage >= candTotalPages ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setCandPage(Math.min(candTotalPages, candCurPage + 1)); }} title="Berikut"><i className="bi bi-chevron-right"></i></a></li>
-                  </ul></nav>
-                )}
-              </div>
+              <Pagination
+                page={candPage}
+                totalPages={candTotalPages}
+                totalItems={candFiltered.length}
+                perPage={perPage}
+                label="arsip"
+                onChange={setCandPage}
+                variant="plain"
+              />
             </>
           )}
         </div>
@@ -429,18 +420,14 @@ export const PemusnahanPage: React.FC = () => {
             </div>
           )}
         </div>
-        <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top flex-wrap gap-2 mt-2" style={{ background: 'var(--surface)', borderRadius: '0 0 var(--r-lg) var(--r-lg)' }}>
-          <small className="text-muted fw-600">Menampilkan <strong>{nf.format(filtered.length)}</strong> pemusnahan · Halaman <strong>{curPage}</strong> dari <strong>{totalPages}</strong></small>
-          {totalPages > 1 && (
-            <nav><ul className="pagination pagination-sm mb-0">
-              <li className={`page-item${curPage <= 1 ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(Math.max(1, curPage - 1)); }} title="Sebelum"><i className="bi bi-chevron-left"></i></a></li>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pn) => (
-                <li key={pn} className={`page-item${pn === curPage ? ' active' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(pn); }}>{pn}</a></li>
-              ))}
-              <li className={`page-item${curPage >= totalPages ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(Math.min(totalPages, curPage + 1)); }} title="Berikut"><i className="bi bi-chevron-right"></i></a></li>
-            </ul></nav>
-          )}
-        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={filtered.length}
+          perPage={perPage}
+          label="pemusnahan"
+          onChange={setPage}
+        />
       </div>
     </div>
 

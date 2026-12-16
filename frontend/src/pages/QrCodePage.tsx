@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { listArsipDetail, generateQrDataUrl } from '../lib/bindings';
 import { useToast } from '../lib/toast';
 import SearchableSelect from '../components/SearchableSelect';
+import Pagination from '../components/Pagination';
 
 const nf = new Intl.NumberFormat('id-ID');
 
@@ -15,6 +16,8 @@ export const QrCodePage: React.FC = () => {
   const [arsip, setArsip] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const perPage = 10;
   const [selectedId, setSelectedId] = useState('');
   const [text, setText] = useState('');
   const [size, setSize] = useState(240);
@@ -41,8 +44,12 @@ export const QrCodePage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return arsip.filter((a) => !needle || [a.nomor, a.nama, a.unit, a.kategori].some((f) => String(f ?? '').toLowerCase().includes(needle))).slice(0, 200);
+    return arsip.filter((a) => !needle || [a.nomor, a.nama, a.unit, a.kategori].some((f) => String(f ?? '').toLowerCase().includes(needle)));
   }, [arsip, q]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const curPage = Math.min(page, totalPages);
+  const pageRows = filtered.slice((curPage - 1) * perPage, curPage * perPage);
 
   const selected = arsip.find((a) => a.id === selectedId) ?? null;
 
@@ -120,7 +127,7 @@ export const QrCodePage: React.FC = () => {
             </div>
             <div className="card-body" style={{ padding: '1rem 1.25rem' }}>
               <div className="search-wrap mb-2">
-                <input type="search" className="form-control form-control-sm" placeholder="Cari nomor / nama / unit…" value={q} onChange={(e) => setQ(e.target.value)} />
+                <input type="search" className="form-control form-control-sm" placeholder="Cari nomor / nama / unit…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
                 <i className="bi bi-search"></i>
               </div>
               <div style={{ maxHeight: 420, overflowY: 'auto' }}>
@@ -132,7 +139,7 @@ export const QrCodePage: React.FC = () => {
                   <table className="table table-sm table-hover mb-0">
                     <thead><tr><th style={{ width: 130 }}>Nomor</th><th>Nama</th><th style={{ width: 140 }}>Unit</th><th style={{ width: 70 }} /></tr></thead>
                     <tbody>
-                      {filtered.map((a) => (
+                      {pageRows.map((a) => (
                         <tr key={a.id} className={selectedId === a.id ? 'table-active' : ''}>
                           <td><span className="font-monospace fw-700" style={{ fontSize: '0.75rem' }}>{a.nomor || '—'}</span></td>
                           <td><span className="small fw-600">{a.nama}</span></td>
@@ -144,6 +151,15 @@ export const QrCodePage: React.FC = () => {
                   </table>
                 )}
               </div>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                totalItems={filtered.length}
+                perPage={perPage}
+                label="arsip"
+                onChange={setPage}
+                variant="plain"
+              />
             </div>
           </div>
         </div>

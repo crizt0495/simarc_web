@@ -2,11 +2,11 @@
  * ArsipRowsTable — tabel ringkas untuk daftar arsip (disposal, retensi, pencarian…).
  * Kolom: #, Nomor, Identitas & Uraian, Unit Kerja, Tanggal, Kategori, Status, Aksi(Detail).
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../lib/toast';
 import { ArsipDetailModal } from './ArsipDetailModal';
+import Pagination from './Pagination';
 
-const nf = new Intl.NumberFormat('id-ID');
 const statusLabel = (s: string) => (s ? s.replace(/_/g, ' ') : '—');
 
 export interface ArsipRow {
@@ -32,12 +32,20 @@ export interface ArsipRow {
 interface Props {
   rows: ArsipRow[];
   perPage?: number;
+  /** Ubah nilai ini saat pencarian/filter berubah agar kembali ke halaman 1. */
+  resetKey?: string | number;
 }
 
-export const ArsipRowsTable: React.FC<Props> = ({ rows, perPage = 10 }) => {
+export const ArsipRowsTable: React.FC<Props> = ({ rows, perPage = 10, resetKey }) => {
   const { push } = useToast();
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState<ArsipRow | null>(null);
+
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    setPage(1);
+  }, [resetKey]);
 
   const filtered = useMemo(() => [...rows], [rows]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
@@ -89,18 +97,14 @@ export const ArsipRowsTable: React.FC<Props> = ({ rows, perPage = 10 }) => {
           <div className="text-center py-5"><div className="text-muted"><i className="bi bi-inbox d-block mb-2" style={{ fontSize: '2.5rem', opacity: 0.3 }}></i><h6 className="fw-700">Belum Ada Data</h6><small className="text-muted">Tidak ada data yang sesuai</small></div></div>
         )}
       </div>
-      <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top flex-wrap gap-2 mt-2" style={{ background: 'var(--surface)', borderRadius: '0 0 var(--r-lg) var(--r-lg)' }}>
-        <small className="text-muted fw-600">Menampilkan <strong>{nf.format(filtered.length)}</strong> data · Halaman <strong>{curPage}</strong> dari <strong>{totalPages}</strong></small>
-        {totalPages > 1 && (
-          <nav><ul className="pagination pagination-sm mb-0">
-            <li className={`page-item${curPage <= 1 ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(Math.max(1, curPage - 1)); }} title="Sebelum"><i className="bi bi-chevron-left"></i></a></li>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pn) => (
-              <li key={pn} className={`page-item${pn === curPage ? ' active' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(pn); }}>{pn}</a></li>
-            ))}
-            <li className={`page-item${curPage >= totalPages ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(Math.min(totalPages, curPage + 1)); }} title="Berikut"><i className="bi bi-chevron-right"></i></a></li>
-          </ul></nav>
-        )}
-      </div>
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        perPage={perPage}
+        label="data"
+        onChange={setPage}
+      />
       <ArsipDetailModal detail={detail as any} onClose={() => setDetail(null)} />
     </>
   );

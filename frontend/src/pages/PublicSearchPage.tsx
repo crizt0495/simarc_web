@@ -11,6 +11,7 @@ import { getMasterOptions, listArsipDetail, quitApp, openArsipDigital } from '..
 import PublicHeader from '../components/PublicHeader';
 import { ArsipDetailModal } from '../components/ArsipDetailModal';
 import SearchableSelect from '../components/SearchableSelect';
+import Pagination from '../components/Pagination';
 
 /* ── warna badge status arsip ── */
 const statusBadge = (s: unknown): string => {
@@ -38,7 +39,7 @@ export const PublicSearchPage: React.FC<PublicSearchPageProps> = ({ onLogin, ses
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [applied, setApplied] = useState<Record<string, string>>({});
   const [page, setPage] = useState(1);
-  const perPage = 15;
+  const perPage = 10;
 
   /* ── load data (bawa semua arsip) dengan retry sampai DB backend siap ── */
   useEffect(() => {
@@ -308,29 +309,15 @@ export const PublicSearchPage: React.FC<PublicSearchPageProps> = ({ onLogin, ses
             </div>
 
             {/* PAGINATION */}
-            <div className="card-body d-flex align-items-center justify-content-between flex-wrap gap-2 py-2 border-top">
-              <span className="text-muted small">
-                Menampilkan <strong>{pageRows.length}</strong> dari <strong>{filtered.length}</strong> hasil (total {rows.length})
-                {activeFilterCount > 0 && <span className="ms-2 badge bg-danger">{activeFilterCount} filter aktif</span>}
-              </span>
-              <nav aria-label="Navigasi halaman">
-                <ul className="pagination pagination-sm mb-0">
-                  <li className={`page-item${curPage === 1 ? ' disabled' : ''}`}>
-                    <a className="page-link" href="#" onClick={(e) => { e.preventDefault(); if (curPage > 1) setPage(curPage - 1); }}>‹</a>
-                  </li>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1)
-                    .slice(Math.max(0, curPage - 3), Math.min(totalPages, curPage + 2))
-                    .map((p) => (
-                      <li key={p} className={`page-item${p === curPage ? ' active' : ''}`}>
-                        <a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(p); }}>{p}</a>
-                      </li>
-                    ))}
-                  <li className={`page-item${curPage === totalPages ? ' disabled' : ''}`}>
-                    <a className="page-link" href="#" onClick={(e) => { e.preventDefault(); if (curPage < totalPages) setPage(curPage + 1); }}>›</a>
-                  </li>
-                </ul>
-              </nav>
-            </div>
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              totalItems={filtered.length}
+              perPage={perPage}
+              label="hasil"
+              onChange={setPage}
+              info={activeFilterCount > 0 ? <span className="ms-2 badge bg-danger">{activeFilterCount} filter aktif</span> : <span className="ms-2">(total {rows.length})</span>}
+            />
           </>
         )}
       </div>

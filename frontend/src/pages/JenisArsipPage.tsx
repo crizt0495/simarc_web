@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getMasterOptions, saveJenisArsip, deleteJenisArsip } from '../lib/bindings';
 import { useToast } from '../lib/toast';
 import { FormModal } from '../components/FormModal';
+import Pagination from '../components/Pagination';
 
 const nf = new Intl.NumberFormat('id-ID');
 
@@ -118,18 +119,14 @@ export const JenisArsipPage: React.FC = () => {
             </div>
           )}
         </div>
-        <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top flex-wrap gap-2 mt-2" style={{ background: 'var(--surface)', borderRadius: '0 0 var(--r-lg) var(--r-lg)' }}>
-          <small className="text-muted fw-600">Menampilkan <strong>{nf.format(filtered.length)}</strong> jenis arsip · Halaman <strong>{curPage}</strong> dari <strong>{totalPages}</strong></small>
-          {totalPages > 1 && (
-            <nav><ul className="pagination pagination-sm mb-0">
-              <li className={`page-item${curPage <= 1 ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(Math.max(1, curPage - 1)); }} title="Sebelum"><i className="bi bi-chevron-left"></i></a></li>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pn) => (
-                <li key={pn} className={`page-item${pn === curPage ? ' active' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(pn); }}>{pn}</a></li>
-              ))}
-              <li className={`page-item${curPage >= totalPages ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(Math.min(totalPages, curPage + 1)); }} title="Berikut"><i className="bi bi-chevron-right"></i></a></li>
-            </ul></nav>
-          )}
-        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={filtered.length}
+          perPage={perPage}
+          label="jenis arsip"
+          onChange={setPage}
+        />
       </div>
 
       <FormModal

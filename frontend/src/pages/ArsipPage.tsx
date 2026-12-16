@@ -17,6 +17,7 @@ import SearchableSelect from '../components/SearchableSelect';
 import { ArsipDetailModal } from '../components/ArsipDetailModal';
 import { ArsipFormModal } from '../components/ArsipFormModal';
 import { currencyToNumber, formatCurrency, parseCurrencyInput } from '../lib/currency';
+import Pagination from '../components/Pagination';
 
 const nf = new Intl.NumberFormat('id-ID');
 
@@ -183,16 +184,6 @@ export const ArsipPage: React.FC<{ status?: Status | null }> = () => {
       return new Set(pageRows.map((a) => a.id));
     });
   };
-
-  const paginate = (p: number) => setPage(Math.max(1, Math.min(totalPages, p)));
-
-  const pageNumbers = useMemo(() => {
-    const arr: number[] = [];
-    for (let i = 1; i <= totalPages; i++) arr.push(i);
-    if (totalPages <= 7) return arr;
-    if (curPage > 4) return totalPages - curPage <= 2 ? arr.slice(-5) : [totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
-    return arr.slice(0, 5);
-  }, [totalPages, curPage]);
 
   /* ── Aksi CRUD & batch ── */
   const openCreate = () => { setEditTarget(null); setFormOpen(true); };
@@ -524,13 +515,13 @@ export const ArsipPage: React.FC<{ status?: Status | null }> = () => {
       {hasFilters && (
         <div className="d-flex flex-wrap align-items-center gap-1 mt-3 fade-up-d2">
           <span className="text-muted small fw-700 me-1" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Filter:</span>
-          {applied.search && <span className="filter-badge badge-soft-primary"><i className="bi bi-search"></i> "{applied.search}" <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setApplied((s) => { const n = { ...s }; delete n.search; return n; }); }}>&times;</a></span>}
-          {applied.status && <span className="filter-badge badge-soft-success"><i className="bi bi-tag"></i> {statusLabel(applied.status)} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setApplied((s) => { const n = { ...s }; delete n.status; return n; }); }}>&times;</a></span>}
-          {applied.unit_kerja_id && <span className="filter-badge badge-soft-success"><i className="bi bi-building"></i> Unit <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setApplied((s) => { const n = { ...s }; delete n.unit_kerja_id; return n; }); }}>&times;</a></span>}
-          {applied.start_date || applied.end_date ? <span className="filter-badge badge-soft-danger"><i className="bi bi-calendar"></i> {applied.start_date || '…'} ~ {applied.end_date || '…'} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setApplied((s) => { const n = { ...s }; delete n.start_date; delete n.end_date; return n; }); }}>&times;</a></span> : null}
-          {applied.status_berkas_digital && <span className="filter-badge badge-soft-primary"><i className="bi bi-file-earmark"></i> Berkas: {applied.status_berkas_digital === 'sudah_ada' ? 'Ada' : 'Belum'} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setApplied((s) => { const n = { ...s }; delete n.status_berkas_digital; return n; }); }}>&times;</a></span>}
-          {applied.nilai_min && <span className="filter-badge badge-soft-success"><i className="bi bi-cash"></i> Nilai ≥ Rp {formatCurrency(applied.nilai_min)} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setApplied((s) => { const n = { ...s }; delete n.nilai_min; return n; }); }}>&times;</a></span>}
-          {applied.nilai_max && <span className="filter-badge badge-soft-success"><i className="bi bi-cash"></i> Nilai ≤ Rp {formatCurrency(applied.nilai_max)} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setApplied((s) => { const n = { ...s }; delete n.nilai_max; return n; }); }}>&times;</a></span>}
+          {applied.search && <span className="filter-badge badge-soft-primary"><i className="bi bi-search"></i> "{applied.search}" <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setPage(1); setApplied((s) => { const n = { ...s }; delete n.search; return n; }); }}>&times;</a></span>}
+          {applied.status && <span className="filter-badge badge-soft-success"><i className="bi bi-tag"></i> {statusLabel(applied.status)} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setPage(1); setApplied((s) => { const n = { ...s }; delete n.status; return n; }); }}>&times;</a></span>}
+          {applied.unit_kerja_id && <span className="filter-badge badge-soft-success"><i className="bi bi-building"></i> Unit <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setPage(1); setApplied((s) => { const n = { ...s }; delete n.unit_kerja_id; return n; }); }}>&times;</a></span>}
+          {applied.start_date || applied.end_date ? <span className="filter-badge badge-soft-danger"><i className="bi bi-calendar"></i> {applied.start_date || '…'} ~ {applied.end_date || '…'} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setPage(1); setApplied((s) => { const n = { ...s }; delete n.start_date; delete n.end_date; return n; }); }}>&times;</a></span> : null}
+          {applied.status_berkas_digital && <span className="filter-badge badge-soft-primary"><i className="bi bi-file-earmark"></i> Berkas: {applied.status_berkas_digital === 'sudah_ada' ? 'Ada' : 'Belum'} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setPage(1); setApplied((s) => { const n = { ...s }; delete n.status_berkas_digital; return n; }); }}>&times;</a></span>}
+          {applied.nilai_min && <span className="filter-badge badge-soft-success"><i className="bi bi-cash"></i> Nilai ≥ Rp {formatCurrency(applied.nilai_min)} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setPage(1); setApplied((s) => { const n = { ...s }; delete n.nilai_min; return n; }); }}>&times;</a></span>}
+          {applied.nilai_max && <span className="filter-badge badge-soft-success"><i className="bi bi-cash"></i> Nilai ≤ Rp {formatCurrency(applied.nilai_max)} <a href="#" className="remove" onClick={(e) => { e.preventDefault(); setPage(1); setApplied((s) => { const n = { ...s }; delete n.nilai_max; return n; }); }}>&times;</a></span>}
           <a href="#" className="filter-badge" onClick={(e) => { e.preventDefault(); clearFilter(); }} style={{ background: 'var(--chip-bg)', color: 'var(--chip-text)', textDecoration: 'none' }}><i className="bi bi-x-circle"></i> Hapus Semua</a>
         </div>
       )}
@@ -622,22 +613,15 @@ export const ArsipPage: React.FC<{ status?: Status | null }> = () => {
       </div>
 
       {/* PAGINATION (di luar kartu — sama seperti referensi) */}
-      <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top flex-wrap gap-2 mt-2" style={{ background: 'var(--surface)', borderRadius: '0 0 var(--r-lg) var(--r-lg)' }}>
-        <small className="text-muted fw-600">Menampilkan <strong>{nf.format(filtered.length)}</strong> arsip · Halaman <strong>{curPage}</strong> dari <strong>{totalPages}</strong>
-          {rowsError && <span className="text-danger ms-2">({rowsError})</span>}
-        </small>
-        {totalPages > 1 && (
-          <nav><ul className="pagination pagination-sm mb-0">
-            <li className={`page-item${curPage <= 1 ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); paginate(1); }} title="Pertama"><i className="bi bi-chevron-double-left"></i></a></li>
-            <li className={`page-item${curPage <= 1 ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); paginate(curPage - 1); }} title="Sebelum"><i className="bi bi-chevron-left"></i></a></li>
-            {pageNumbers.map((p) => (
-              <li key={p} className={`page-item${p === curPage ? ' active' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); paginate(p); }}>{p}</a></li>
-            ))}
-            <li className={`page-item${curPage >= totalPages ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); paginate(curPage + 1); }} title="Berikut"><i className="bi bi-chevron-right"></i></a></li>
-            <li className={`page-item${curPage >= totalPages ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); paginate(totalPages); }} title="Terakhir"><i className="bi bi-chevron-double-right"></i></a></li>
-          </ul></nav>
-        )}
-      </div>
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        perPage={perPage}
+        label="arsip"
+        onChange={setPage}
+        info={rowsError && <span className="text-danger ms-2">({rowsError})</span>}
+      />
     </div>
 
     {/* MODAL TAMBAH / UBAH ARSIP */}

@@ -69,7 +69,7 @@ export const SearchPage: React.FC = () => {
           ) : error ? (
             <div className="empty-state py-4"><i className="bi bi-exclamation-triangle empty-icon"></i><p className="empty-title">Gagal Memuat Data</p><p className="empty-desc">{error}</p></div>
           ) : (
-            <ArsipRowsTable rows={filtered} perPage={10} />
+            <ArsipRowsTable rows={filtered} perPage={10} resetKey={q} />
           )}
         </div>
       </div>

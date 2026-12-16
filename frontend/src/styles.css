@@ -83,3 +83,54 @@ body {
     white-space: nowrap;
   }
 }
+
+/* ── Pagination konsisten di semua halaman ────────────────────────────── */
+.app-pagination .pagination {
+  gap: 0.2rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.app-pagination-card {
+  background: var(--surface);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+.app-pagination .page-link {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0.25rem 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 0.375rem !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-pagination .page-item.disabled .page-link {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.app-pagination .pagination-gap .page-link {
+  min-width: auto;
+  border: 0;
+  background: transparent;
+  padding-inline: 0.15rem;
+}
+@media (max-width: 575.98px) {
+  .app-pagination {
+    justify-content: center;
+    text-align: center;
+  }
+  .app-pagination > small {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+  .app-pagination .pagination { justify-content: center; }
+  .app-pagination .pagination-edge { display: none; }
+  .app-pagination .page-link {
+    min-width: 38px;
+    min-height: 38px;
+    font-size: 0.8rem;
+  }
+}

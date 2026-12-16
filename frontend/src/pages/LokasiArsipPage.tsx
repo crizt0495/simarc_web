@@ -7,6 +7,7 @@ import { useToast } from '../lib/toast';
 import { FormModal } from '../components/FormModal';
 import { ArsipFormModal } from '../components/ArsipFormModal';
 import { ArsipDetailModal } from '../components/ArsipDetailModal';
+import Pagination from '../components/Pagination';
 
 const nf = new Intl.NumberFormat('id-ID');
 const statusLabel = (s: string) => (s ? s.replace(/_/g, ' ') : '—');
@@ -223,18 +224,14 @@ export const LokasiArsipPage: React.FC = () => {
             </div>
           )}
         </div>
-        <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top flex-wrap gap-2 mt-2" style={{ background: 'var(--surface)', borderRadius: '0 0 var(--r-lg) var(--r-lg)' }}>
-          <small className="text-muted fw-600">Menampilkan <strong>{nf.format(filtered.length)}</strong> lokasi · Halaman <strong>{curPage}</strong> dari <strong>{totalPages}</strong></small>
-          {totalPages > 1 && (
-            <nav><ul className="pagination pagination-sm mb-0">
-              <li className={`page-item${curPage <= 1 ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(Math.max(1, curPage - 1)); }} title="Sebelum"><i className="bi bi-chevron-left"></i></a></li>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pn) => (
-                <li key={pn} className={`page-item${pn === curPage ? ' active' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(pn); }}>{pn}</a></li>
-              ))}
-              <li className={`page-item${curPage >= totalPages ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setPage(Math.min(totalPages, curPage + 1)); }} title="Berikut"><i className="bi bi-chevron-right"></i></a></li>
-            </ul></nav>
-          )}
-        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalItems={filtered.length}
+          perPage={perPage}
+          label="lokasi"
+          onChange={setPage}
+        />
       </div>
 
       {/* ── Modal: daftar arsip pada satu lokasi ── */}
@@ -320,25 +317,15 @@ export const LokasiArsipPage: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
-                  <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
-                    <small className="text-muted fw-600">
-                      Menampilkan <strong>{viewRowsFiltered.length === 0 ? 0 : viewStartIdx + 1}</strong>–<strong>{Math.min(viewCurPage * viewPerPage, viewRowsFiltered.length)}</strong> dari <strong>{nf.format(viewRowsFiltered.length)}</strong> arsip
-                    </small>
-                    {viewTotalPages > 1 && (
-                      <nav><ul className="pagination pagination-sm mb-0">
-                        <li className={`page-item${viewCurPage <= 1 ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setViewPage(Math.max(1, viewCurPage - 1)); }} title="Sebelum"><i className="bi bi-chevron-left"></i></a></li>
-                        {Array.from({ length: viewTotalPages }, (_, i) => i + 1)
-                          .filter((pn) => pn === 1 || pn === viewTotalPages || Math.abs(pn - viewCurPage) <= 1)
-                          .map((pn, i, arr) => (
-                            <React.Fragment key={pn}>
-                              {i > 0 && pn - arr[i - 1] > 1 && <li className="page-item disabled"><span className="page-link">…</span></li>}
-                              <li className={`page-item${pn === viewCurPage ? ' active' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setViewPage(pn); }}>{pn}</a></li>
-                            </React.Fragment>
-                          ))}
-                        <li className={`page-item${viewCurPage >= viewTotalPages ? ' disabled' : ''}`}><a className="page-link" href="#" onClick={(e) => { e.preventDefault(); setViewPage(Math.min(viewTotalPages, viewCurPage + 1)); }} title="Berikut"><i className="bi bi-chevron-right"></i></a></li>
-                      </ul></nav>
-                    )}
-                  </div>
+                  <Pagination
+                    page={viewPage}
+                    totalPages={viewTotalPages}
+                    totalItems={viewRowsFiltered.length}
+                    perPage={viewPerPage}
+                    label="arsip"
+                    onChange={setViewPage}
+                    variant="plain"
+                  />
                 </>
               )}
             </div>
