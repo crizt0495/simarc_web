@@ -152,6 +152,14 @@ export const PublicSearchPage: React.FC<PublicSearchPageProps> = ({ onLogin, ses
   const totalArsip = rows.length;
   const digitalCount = rows.filter((a) => a.berkas).length;
   const unitCount = new Set(rows.map((a) => a.unit).filter(Boolean)).size;
+  const quickTerms = ['SPJ', 'Kontrak', 'Keuangan', 'Surat Keputusan', 'Laporan'];
+
+  const runQuickSearch = (term: string) => {
+    const next = { ...draft, q: term };
+    setDraft(next);
+    setApplied({ q: term });
+    setPage(1);
+  };
 
   return (
     <>
@@ -159,59 +167,89 @@ export const PublicSearchPage: React.FC<PublicSearchPageProps> = ({ onLogin, ses
       <div className="container-fluid py-3 py-xl-4 public-shell">
 
         <div className="public-hero mb-3 mb-xl-4">
+          <div className="public-hero-bg" aria-hidden="true">
+            <span className="public-orb public-orb-a" />
+            <span className="public-orb public-orb-b" />
+            <span className="public-grid-lines" />
+          </div>
           <div className="public-hero-inner">
-            <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-              <div>
-                <div className="public-hero-eyebrow"><i className="bi bi-shield-check"></i>Portal Arsip Record Center</div>
-                <h1 className="public-hero-title">Temukan arsip dengan cepat, rapi, dan aman.</h1>
-                <p className="public-hero-sub">SIMARC membantu Anda menelusuri arsip Record Center berdasarkan nomor, nama, uraian, unit kerja, klasifikasi, hingga lokasi penyimpanan.</p>
-              </div>
-              <div className="d-flex align-items-center gap-2 flex-wrap">
-                {sessionName ? (
-                  <>
-                    <span className="text-white-50 small fw-600">Sesi: {sessionName}</span>
-                    <button type="button" className="btn btn-light btn-sm rounded-pill px-3 fw-700" onClick={onLogin}><i className="bi bi-speedometer2 me-1"></i>Dashboard</button>
-                  </>
-                ) : (
-                  <button type="button" className="btn btn-light btn-sm rounded-pill px-3 fw-700" onClick={() => onLogin?.()}><i className="bi bi-box-arrow-in-right me-1"></i>Login Petugas</button>
-                )}
-              </div>
-            </div>
+            <div className="row g-4 align-items-center">
+              <div className="col-lg-7">
+                <div className="public-hero-eyebrow"><i className="bi bi-stars"></i>Portal Resmi Record Center</div>
+                <h1 className="public-hero-title">Arsip tertata.<br /><span className="public-hero-title-accent">Informasi mudah ditemukan.</span></h1>
+                <p className="public-hero-sub">Telusuri koleksi arsip Record Center secara cepat berdasarkan nomor, nama, uraian, unit kerja, lokasi, hingga ketersediaan berkas digital.</p>
 
-            <div className="row g-2 g-md-3 public-hero-stats">
-              <div className="col-6 col-lg-3">
-                <div className="public-stat">
-                  <div className="public-stat-icon"><i className="bi bi-archive"></i></div>
-                  <div className="public-stat-value">{totalArsip.toLocaleString('id-ID')}</div>
-                  <div className="public-stat-label">Total Arsip</div>
+                <div className="public-hero-actions d-flex gap-2 flex-wrap mt-4">
+                  <a className="btn btn-light rounded-pill px-4 fw-800" href="#pencarian-arsip">
+                    <i className="bi bi-search me-2"></i>Mulai Cari Arsip
+                  </a>
+                  {sessionName ? (
+                    <button type="button" className="btn btn-outline-light rounded-pill px-4 fw-700" onClick={onLogin}>
+                      <i className="bi bi-speedometer2 me-2"></i>Buka Dashboard
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn-outline-light rounded-pill px-4 fw-700" onClick={() => onLogin?.()}>
+                      <i className="bi bi-box-arrow-in-right me-2"></i>Login Petugas
+                    </button>
+                  )}
+                </div>
+
+                <div className="public-quick mt-4">
+                  <span className="public-quick-label">Pencarian cepat:</span>
+                  {quickTerms.map((term) => (
+                    <button key={term} type="button" className="public-quick-chip" onClick={() => runQuickSearch(term)}>
+                      <i className="bi bi-lightning-charge-fill me-1"></i>{term}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <div className="col-6 col-lg-3">
-                <div className="public-stat">
-                  <div className="public-stat-icon"><i className="bi bi-file-earmark-check"></i></div>
-                  <div className="public-stat-value">{digitalCount.toLocaleString('id-ID')}</div>
-                  <div className="public-stat-label">Berkas Digital</div>
-                </div>
-              </div>
-              <div className="col-6 col-lg-3">
-                <div className="public-stat">
-                  <div className="public-stat-icon"><i className="bi bi-building"></i></div>
-                  <div className="public-stat-value">{unitCount.toLocaleString('id-ID')}</div>
-                  <div className="public-stat-label">Unit Kerja</div>
-                </div>
-              </div>
-              <div className="col-6 col-lg-3">
-                <div className="public-stat">
-                  <div className="public-stat-icon"><i className="bi bi-lightning-charge"></i></div>
-                  <div className="public-stat-value">Cepat</div>
-                  <div className="public-stat-label">Pencarian Real-time</div>
+
+              <div className="col-lg-5">
+                <div className="public-hero-panel">
+                  <div className="public-hero-panel-head">
+                    <div>
+                      <div className="public-hero-panel-title">Ringkasan Arsip</div>
+                      <div className="public-hero-panel-sub">Data publik yang dapat ditelusuri</div>
+                    </div>
+                    <span className="public-live-pill"><span className="public-live-dot" />Live</span>
+                  </div>
+                  <div className="row g-2 g-md-3">
+                    <div className="col-6">
+                      <div className="public-stat">
+                        <div className="public-stat-icon"><i className="bi bi-archive"></i></div>
+                        <div className="public-stat-value">{totalArsip.toLocaleString('id-ID')}</div>
+                        <div className="public-stat-label">Total Arsip</div>
+                      </div>
+                    </div>
+                    <div className="col-6">
+                      <div className="public-stat">
+                        <div className="public-stat-icon"><i className="bi bi-file-earmark-check"></i></div>
+                        <div className="public-stat-value">{digitalCount.toLocaleString('id-ID')}</div>
+                        <div className="public-stat-label">Berkas Digital</div>
+                      </div>
+                    </div>
+                    <div className="col-6">
+                      <div className="public-stat">
+                        <div className="public-stat-icon"><i className="bi bi-building"></i></div>
+                        <div className="public-stat-value">{unitCount.toLocaleString('id-ID')}</div>
+                        <div className="public-stat-label">Unit Kerja</div>
+                      </div>
+                    </div>
+                    <div className="col-6">
+                      <div className="public-stat">
+                        <div className="public-stat-icon"><i className="bi bi-shield-check"></i></div>
+                        <div className="public-stat-value">Aman</div>
+                        <div className="public-stat-label">Tertata & Terlacak</div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="card public-search-card">
+        <div className="card public-search-card" id="pencarian-arsip">
           <PublicHeader
             onLogin={() => onLogin?.()}
             sessionName={sessionName ?? null}
@@ -373,10 +411,15 @@ export const PublicSearchPage: React.FC<PublicSearchPageProps> = ({ onLogin, ses
             />
           </>
         )}
+        </div>
+
+        <div className="public-footer-note">
+          <span><i className="bi bi-archive me-2"></i>SIMARC — Sistem Informasi Manajemen Arsip Record Center</span>
+          <span className="text-muted">Melayani penelusuran arsip dengan cepat dan tertib.</span>
+        </div>
       </div>
     </div>
     <ArsipDetailModal detail={detail} onClose={() => setDetail(null)} onOpenDigital={handleOpenDigital} />
-    </div>
   </>
   );
 };
