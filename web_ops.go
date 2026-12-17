@@ -305,12 +305,49 @@ func (a *App) readArsipDigital(arsipID string) (data []byte, filename, contentTy
 		}
 		local = p
 		defer func() { _ = os.Remove(p) }()
+	} else {
+		resolved, rerr := resolveLocalDigitalPath(ref)
+		if rerr != nil {
+			return nil, "", "", rerr
+		}
+		local = resolved
 	}
 	data, err = os.ReadFile(local)
 	if err != nil {
 		return nil, "", "", fmt.Errorf("berkas digital tidak dapat dibaca: %v", err)
 	}
 	return data, filename, contentType, nil
+}
+
+// resolveLocalDigitalPath mencari lokasi berkas digital lokal.
+// Berkas yang diunggah sebelum integrasi cloud dapat tersimpan sebagai path
+// relatif (mis. storage/app/uploads/...) atau di folder digital perangkat lain.
+// Untuk kasus itu kita kembalikan pesan yang jelas agar pengguna tahu harus
+// mengunggah ulang / mengatur penyimpanan cloud.
+func resolveLocalDigitalPath(ref string) (string, error) {
+	ref = strings.TrimSpace(ref)
+	if ref == "" {
+		return "", fmt.Errorf("arsip belum memiliki berkas digital")
+	}
+	candidates := []string{ref}
+	if !filepath.IsAbs(ref) {
+		if cwd, err := os.Getwd(); err == nil {
+			candidates = append(candidates, filepath.Join(cwd, ref))
+		}
+		candidates = append(candidates, filepath.Join(config.StorageDir(), strings.TrimPrefix(ref, "storage/")))
+	}
+	seen := map[string]bool{}
+	for _, c := range candidates {
+		c = filepath.Clean(c)
+		if c == "" || seen[c] {
+			continue
+		}
+		seen[c] = true
+		if st, err := os.Stat(c); err == nil && !st.IsDir() {
+			return c, nil
+		}
+	}
+	return "", fmt.Errorf("berkas digital tidak ditemukan di server. Berkas ini kemungkinan disimpan di perangkat lain atau penyimpanan lokal server tidak permanen. Unggah ulang berkas, atau atur Object Storage (S3) pada menu Integrasi agar berkas tersimpan aman")
 }
 
 // PrepareArsipDigitalUpload membuat URL unggah langsung ke object storage
