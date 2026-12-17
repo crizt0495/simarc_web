@@ -1,6 +1,6 @@
 /**
- * PublicHeader — header landing page publik: judul di kiri, tombol "Masuk"
- * di pojok kanan atas (permintaan UI: landing page tampil pertama kali).
+ * PublicHeader — header landing page publik: judul di kiri, tombol masuk
+ * di pojok kanan atas. Dipakai di landing page pencarian publik.
  */
 import React from 'react';
 import { WindowControls } from './WindowControls';
@@ -20,34 +20,27 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
   onEnterDashboard,
   onExit,
 }) => (
-  <div className="card-header public-brand-header d-flex align-items-center justify-content-between flex-wrap gap-2 bg-white">
+  <div className="card-header public-brand-header d-flex align-items-center justify-content-between flex-wrap gap-3">
     <div className="d-flex align-items-center gap-3">
-      <span className="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white flex-shrink-0" style={{ width: 40, height: 40 }}>
-        <i className="bi bi-archive-fill"></i>
+      <span className="public-brand-mark">
+        <i className="bi bi-archive-fill fs-5"></i>
       </span>
       <div className="brand-lockup">
-        <div className="simarc-marquee" style={{ fontSize: '1.05rem', fontWeight: 800 }}>
-          <span
-            className="simarc-marquee-track"
-            data-text="SIMARC Sistem Informasi Manajemen Arsip Record Center"
-          >
-            SIMARC Sistem Informasi Manajemen Arsip Record Center
-          </span>
-        </div>
+        <div className="public-brand-name">SIMARC</div>
+        <div className="public-brand-tag">Sistem Informasi Manajemen Arsip Record Center</div>
       </div>
     </div>
 
-    {/* tombol login / dashboard + keluar — pojok kanan atas */}
     <div className="d-flex align-items-center gap-2 flex-wrap">
       {sessionName ? (
         <div className="d-flex align-items-center gap-2">
           <span className="d-flex flex-column text-end lh-sm">
-            <span className="small fw-semibold">{sessionName}</span>
+            <span className="small fw-semibold text-dark">{sessionName}</span>
             <span className="text-muted" style={{ fontSize: '.72rem' }}>Sesi aktif</span>
           </span>
           <button
             type="button"
-            className="btn btn-success btn-sm rounded-pill px-3"
+            className="btn btn-primary btn-sm rounded-pill px-3 fw-700"
             onClick={onEnterDashboard}
             title="Masuk ke Dashboard"
           >
@@ -57,11 +50,11 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       ) : (
         <button
           type="button"
-          className="btn btn-outline-primary btn-sm rounded-pill px-3"
+          className="btn btn-primary btn-sm rounded-pill px-3 fw-700"
           onClick={onLogin}
           title="Masuk sebagai petugas"
         >
-          <i className="bi bi-box-arrow-in-right me-1"></i>Login
+          <i className="bi bi-box-arrow-in-right me-1"></i>Login Petugas
         </button>
       )}
       {onExit && isDesktopApp() && (
