@@ -352,7 +352,7 @@ export const PublicSearchPage: React.FC<PublicSearchPageProps> = ({ onLogin, ses
         ) : (
           <>
             <div className="table-responsive">
-              <table className="table table-hover table-striped table-sm align-middle mb-0" style={{ tableLayout: 'fixed', minWidth: 1100, width: '100%' }}>
+              <table className="table table-hover table-striped table-sm align-middle mb-0 public-arsip-table">
                 <thead className="table-light sticky-top">
                   <tr>
                     <th style={{ width: 140 }}>Nomor</th>

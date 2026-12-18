@@ -46,7 +46,9 @@
 
 .momentum-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .table-responsive { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-html, body { overflow-x: hidden; }
+/* clip mencegah scroll horizontal tanpa menjadikan body sebagai scroll
+   container (penting agar 100vh & layout responsif mengikuti viewport zoom). */
+html, body { overflow-x: clip; }
   </style>
 </head>
 <body>

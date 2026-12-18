@@ -561,7 +561,7 @@ kbd {
   .sidebar.active { transform: translateX(-100%); box-shadow: none; }
   .top-navbar { left: var(--sidebar-w); }
   .main-content { margin-left: var(--sidebar-w); }
-  body.sidebar-collapsed .top-navbar,
+  body.sidebar-collapsed .top-navbar { left: 0; }
   body.sidebar-collapsed .main-content { margin-left: 0; }
   .sidebar-overlay { display: none; }
 }
